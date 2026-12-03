@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Simulador Elevah 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+<style>
+/* Simulador do ano novo (jan–dez/2027), 27/11/2026. Layout: painel de controles à esquerda (empilha no celular), resultados à direita; editor de budget em faixa larga embaixo */
+:root{
+  --bg:#FFFBF5; --surface:#FFFFFF; --soft:#F6EDE3; --line:#EADCCD;
+  --ink:#3A2A22; --ink2:#6E5A4E; --muted:#9A8577;
+  --brand:#8A4B34; --brand-soft:#F3E1D6;
+  --rec:#1570A6; --cus:#D0602E; --ap:#8A4B34;
+  --good:#2E7D4F; --bad:#B3261E;
+  --f-display:"Oswald","Arial Narrow",Arial,sans-serif;
+  --f-body:"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1E1916; --surface:#27201C; --soft:#2F2621; --line:#3E332C;
+  --ink:#F3E8DF; --ink2:#C9B8AC; --muted:#9A887C;
+  --brand:#E6A084; --brand-soft:#3B2B24;
+  --rec:#3D93D6; --cus:#E0703C; --ap:#E6A084;
+  --good:#6CC08E; --bad:#F2867E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1E1916; --surface:#27201C; --soft:#2F2621; --line:#3E332C;
+  --ink:#F3E8DF; --ink2:#C9B8AC; --muted:#9A887C;
+  --brand:#E6A084; --brand-soft:#3B2B24;
+  --rec:#3D93D6; --cus:#E0703C; --ap:#E6A084;
+  --good:#6CC08E; --bad:#F2867E; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;padding:24px 16px 48px}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:20px}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;letter-spacing:.01em;text-wrap:balance;margin:0}
+h1{font-size:30px;color:var(--brand)}
+h2{font-size:19px}
+h3{font-size:14px;font-family:var(--f-body);font-weight:700}
+.versao{display:inline-block;margin:6px 0 2px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted)}
+.versao b{color:var(--brand)}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.lede{color:var(--ink2);max-width:70ch;margin:6px 0 0}
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:16px;min-width:0}
+.controls{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:900px){.controls{position:static}}
+label{font-weight:600;font-size:13px}
+.hint{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=range]{width:100%;accent-color:var(--brand)}
+input[type=number]{font:inherit;font-variant-numeric:tabular-nums;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 6px;width:84px;text-align:right}
+input:focus-visible,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.big{font-family:var(--f-display);font-size:34px;color:var(--brand);line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink2);border-radius:999px;padding:4px 10px;cursor:pointer}
+.chip:hover{border-color:var(--brand);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--surface)}
+.toggle{display:flex;gap:10px;align-items:flex-start}
+.toggle input{margin-top:3px;accent-color:var(--brand)}
+.toggle span{font-weight:400;font-size:13px}
+.sep{height:1px;background:var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:4px;min-width:0}
+.kpi .v{font-family:var(--f-display);font-size:26px;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .l{font-size:12px;color:var(--ink2)}
+.kpi.main{background:var(--brand-soft);border-color:transparent}
+.kpi.main .v{color:var(--brand)}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink2)}
+.pill.good{color:var(--good)} .pill.bad{color:var(--bad)}
+.chart{position:relative;min-width:0}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:170px;z-index:5}
+.tip b{font-family:var(--f-display);font-weight:500;font-size:14px}
+.tip .k{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto;min-width:0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:6px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;background:var(--soft)}
+tr.real td{color:var(--ink2)}
+tr.real td:first-child::after{content:" · real";font-size:11px;color:var(--muted)}
+tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+td.neg{color:var(--bad)} td.pos{color:var(--good)}
+.budget input[type=number]{width:92px}
+.budget td.cat{font-weight:600}
+.budget tr.locked td{color:var(--muted)}
+.budget tr.locked input{opacity:.5}
+.btn{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--brand);color:var(--brand);background:transparent;border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{background:var(--brand-soft)}
+.btn.solid{background:var(--brand);color:var(--surface)}
+.note{font-size:12px;color:var(--muted);max-width:90ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.diff-up{color:var(--bad)} .diff-down{color:var(--good)}
+@media (prefers-reduced-motion:no-preference){rect.bar,circle.dot{transition:all .25s ease}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Elevah · ano novo · jan a dez/2027 · uso interno</div>
+    <h1>Simulador do ano novo</h1>
+    <div class="versao" id="versao">Versão: carregando…</div>
+    <p class="lede">O plano começa em 1º de janeiro de 2027 com o caixa no zero: o que já está programado para pagar (parcelas e boletos de compras feitas) é coberto por um aporte inicial, fora do plano. A receita da loja é a venda do mesmo mês de 2026 com o crescimento que você escolher; café, floricultura, salas e eventos são fontes à parte. O custo é o budget do ano novo, mais repasse e Simples calculados pela venda.</p>
+  </header>
+
+  <div class="grid">
+    <aside class="panel controls" aria-label="Premissas">
+      <div>
+        <label for="g">Crescimento da loja sobre o mesmo mês de 2026</label>
+        <div class="row" style="justify-content:space-between;margin-top:6px">
+          <span class="big" id="gOut">+15%</span>
+          <input type="number" id="gNum" step="0.5" min="-30" max="200" value="15" aria-label="Crescimento em %">
+        </div>
+        <input type="range" id="g" min="-30" max="80" step="0.5" value="15">
+        <div class="chips" id="presets" style="margin-top:8px"></div>
+        <p class="hint" id="gHint"></p>
+      </div>
+      <div class="sep"></div>
+      <div style="display:grid;gap:12px">
+        <label class="toggle"><input type="checkbox" id="prop" checked><span><b>Repasse de consignação pela venda</b><br>Desmarcado, usa o valor fixo que estava no arquivo do budget.</span></label>
+        <label class="toggle"><input type="checkbox" id="simp" checked><span><b>Simples pela venda da loja</b><br>Desmarcado, usa o valor fixo que estava no arquivo. As multas do Simples continuam fixas no budget.</span></label>
+        <label class="toggle"><input type="checkbox" id="comp"><span><b>Pôr os compromissos já feitos dentro do plano</b><br>Desmarcado (padrão), eles são o aporte inicial e o plano começa limpo.</span></label>
+        <label class="toggle"><input type="checkbox" id="sobra" checked><span><b>Sobra do mês fica na empresa</b><br>Desmarcado, toda sobra é retirada e cada mês negativo vira aporte.</span></label>
+      </div>
+      <div class="sep"></div>
+      <div style="display:grid;gap:10px">
+        <div class="row" style="justify-content:space-between"><label for="razao">Entrada no caixa ÷ venda</label><input type="number" id="razao" step="any" min="0.5" max="1.2"></div>
+        <div class="row" style="justify-content:space-between"><label for="tx">Repasse, % da receita da loja</label><input type="number" id="tx" step="any" min="0" max="60"></div>
+        <div class="row" style="justify-content:space-between"><label for="txs">Simples, % da receita da loja</label><input type="number" id="txs" step="any" min="0" max="30"></div>
+        <p class="hint" id="padroesHint"></p>
+        <button class="btn" type="button" id="resetTudo">Restaurar todos os padrões</button>
+      </div>
+    </aside>
+
+    <main style="display:grid;gap:20px;min-width:0">
+      <div class="kpis">
+        <div class="kpi main"><span class="l">Resultado de 2027</span><span class="v" id="k1">—</span><span class="l" id="k1s"></span></div>
+        <div class="kpi"><span class="l">Aporte durante 2027</span><span class="v" id="k2">—</span><span class="l" id="k2s"></span></div>
+        <div class="kpi"><span class="l">Crescimento da loja para 2027 sem nenhum aporte</span><span class="v" id="k3">—</span><span class="l" id="k3s"></span></div>
+        <div class="kpi"><span class="l">Aporte inicial (compromissos já feitos)</span><span class="v" id="k4">—</span><span class="l" id="k4s"></span></div>
+      </div>
+
+      <section class="panel">
+        <h2>Fontes de receita além das vendas</h2>
+        <p class="hint" style="margin:0">Valor por mês, mês de início, crescimento por ano (aplicado a cada 12 meses a partir do início), imposto e custo direto ou repasse, em % da receita da própria fonte. O crescimento da loja não se aplica a elas.</p>
+        <div class="scroll"><table id="tFontes"></table></div>
+        <p class="note" id="fontesNote"></p>
+      </section>
+
+      <section class="panel">
+        <h2>2027 mês a mês</h2>
+        <div class="legend"><span><i class="sw" style="background:var(--rec)"></i>Receita (loja e outras fontes)</span><span><i class="sw" style="background:var(--cus)"></i>Custos</span><span><i class="sw" style="background:var(--ap)"></i>Caixa acumulado</span></div>
+        <div class="chart" id="c1"></div>
+        <div class="scroll"><table id="tMes"></table></div>
+        <p class="note" id="mesNote"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Cenários de crescimento</h2>
+        <p class="hint" style="margin:0">Clique numa linha para usar o cenário.</p>
+        <div class="scroll"><table id="tCen"></table></div>
+      </section>
+
+      <section class="panel">
+        <h2>Quanto o budget pode ser para fechar 2027 no zero</h2>
+        <p class="hint" id="corteHint" style="margin:0"></p>
+        <div class="scroll"><table id="tCorte"></table></div>
+        <p class="note" id="corteNote"></p>
+      </section>
+    </main>
+  </div>
+
+  <section class="panel">
+    <div class="row" style="justify-content:space-between">
+      <h2>Break even: 2027 a 2030</h2>
+    </div>
+    <div class="row" style="gap:18px">
+      <div class="row"><label for="g2">Crescimento da loja por ano a partir de 2028</label><input type="number" id="g2" step="0.5" min="-30" max="100"><span class="hint">%</span></div>
+      <label class="toggle" style="align-items:center"><input type="checkbox" id="g2same" style="margin:0"><span>igual ao de 2027</span></label>
+      <div class="row"><label for="reaj">Reajuste anual do budget</label><input type="number" id="reaj" step="0.1" min="0" max="30"><span class="hint" id="reajHint">%</span></div>
+    </div>
+    <div class="kpis" id="beK"></div>
+    <div class="legend"><span><i class="sw" style="background:var(--ap)"></i>Aporte no mês</span><span><i class="sw" style="background:var(--rec)"></i>Caixa ao fim do mês</span></div>
+    <div class="chart" id="c4"></div>
+    <div class="scroll"><table id="tBe"></table></div>
+    <p class="note" id="beNote"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Lucro e pró-labore</h2>
+    <div class="row" style="gap:18px">
+      <div class="row"><label for="reserva">Reserva de caixa</label><input type="number" id="reserva" step="0.5" min="0" max="12"><span class="hint">meses de custo</span></div>
+      <label class="toggle" style="align-items:center"><input type="checkbox" id="devolver" style="margin:0"><span>devolver os aportes ao sócio antes do pró-labore</span></label>
+      <label class="toggle" style="align-items:center"><input type="checkbox" id="devIni" style="margin:0"><span>incluir o aporte inicial na devolução</span></label>
+      <label class="toggle" style="align-items:center"><input type="checkbox" id="retMensal" style="margin:0"><span>pró-labore mensal (desmarcado: retirada anual em dezembro)</span></label>
+    </div>
+    <div class="kpis" id="luK"></div>
+    <div class="scroll"><table id="tLu"></table></div>
+    <p class="note" id="luNote"></p>
+  </section>
+
+  <section class="panel budget">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <h2>Budget do ano novo</h2>
+        <p class="hint" style="margin:2px 0 0">Categorias do budget de 2027, sem as linhas de repasse e Simples (calculadas pela venda). Edite qualquer célula ou aplique um ajuste em % na linha inteira.</p>
+      </div>
+      <div class="row">
+        <button class="btn" id="resetBud" type="button">Restaurar budget</button>
+      </div>
+    </div>
+    <div id="avisoBud" class="note" hidden style="color:var(--bad)"></div>
+    <div class="scroll"><table id="tBud"></table></div>
+    <p class="note" id="budNote"></p>
+  </section>
+
+  <footer class="note" id="rodape" style="display:grid;gap:8px;max-width:100ch;border-top:1px solid var(--line);padding-top:14px"></footer>
+</div>
+
+<script>
+const DADOS_EMBUTIDOS={"ano":2027,"meses":["2027-01","2027-02","2027-03","2027-04","2027-05","2027-06","2027-07","2027-08","2027-09","2027-10","2027-11","2027-12"],"base_2026":[42574.6,36336.24,47222.08,44328.45,51010.43,35874.34,55034.17,45952.86,42822.21,55017.93,59864.65,130499.01],"base_tipo":["real","real","real","real","real","real","real","real","real","real","real até 26/11 + estimativa","estimativa: 2025 +17,17%"],"loja_2025":[23121.44,25382.71,25345.24,34274.45,41537.73,29004.73,30081.85,42357.84,37552.85,43141.95,54363.48,111375.01],"ritmo_recente":0.171708,"cresc_m0":0.101192,"ate":"2026-11-26","cresc_real":0.288583,"cresc_u2":0.212472,"razao":0.9854698453288078,"tx_repasse":0.17888974519447937,"tx_repasse_jun_ago":0.165553,"tx_simples":0.0519308796555374,"budget":{"Aluguel":[9500.0,9500.0,9500.0,10000.0,10000.0,10000.0,10000.0,10000.0,10000.0,10000.0,10000.0,10000.0],"Capex":[500.0,500.0,500.0,500.0,500.0,500.0,500.0,500.0,500.0,500.0,500.0,500.0],"Compras":[8500.0,11000.0,11000.0,8500.0,8500.0,7500.0,8500.0,29500.0,16500.0,16500.0,11500.0,19000.0],"Empregados":[16742.33,16742.33,16742.33,16742.33,16742.33,16742.33,16742.33,21742.33,16742.33,16742.33,16742.33,16742.33],"Extra":[300.0,300.0,300.0,300.0,300.0,300.0,300.0,300.0,300.0,300.0,300.0,300.0],"Ferramentas":[2140.6,2140.6,2140.6,2140.6,2140.6,2140.6,2185.5,2140.6,2140.6,2740.6,3040.6,2140.6],"Impostos":[790.0,790.0,790.0,790.0,790.0,790.0,790.0,790.0,790.0,790.0,790.0,790.0],"Marketing":[2000.0,2000.0,2000.0,2000.0,2000.0,2000.0,2000.0,2000.0,2000.0,2000.0,2000.0,2000.0],"Serviços":[2230.0,3230.0,2230.0,2942.71,3942.71,2942.71,2942.71,3230.0,2230.0,2230.0,3230.0,2230.0],"Supermercado":[850.0,850.0,850.0,850.0,850.0,850.0,850.0,850.0,850.0,850.0,850.0,850.0],"Terceiros":[2310.0,2310.0,2310.0,2310.0,2310.0,2310.0,2310.0,2310.0,2310.0,2310.0,2310.0,2310.0],"Transporte":[200.0,200.0,200.0,200.0,200.0,200.0,200.0,400.0,200.0,200.0,200.0,200.0]},"budget_linhas":[{"cat":"Aluguel","desc":"Aluguel","ano":118500.0},{"cat":"Capex","desc":"Capex","ano":6000.0},{"cat":"Compras","desc":"Compras - Alto Giro","ano":114500.0},{"cat":"Compras","desc":"Compras - Novos Produtos","ano":36000.0},{"cat":"Compras","desc":"Embalagens","ano":6000.0},{"cat":"Empregados","desc":"Eventos","ano":5000.0},{"cat":"Empregados","desc":"Empregado - Mih (Vendas) - Sem Bonus em 2027","ano":58655.88},{"cat":"Empregados","desc":"Empregado - Brunna (Mkt + Online)","ano":33431.28},{"cat":"Empregados","desc":"Empregado - Yasmin (Vendas) - Sem Bonus em 2027","ano":14573.64},{"cat":"Empregados","desc":"Pro-Labore (Impostos)","ano":2160.0},{"cat":"Empregados","desc":"Empregado - New (Operações)","ano":58655.88},{"cat":"Empregados","desc":"Empregado - New (Vendas)","ano":33431.28},{"cat":"Extra","desc":"Extras","ano":3600.0},{"cat":"Ferramentas","desc":"Apple (App Store)","ano":600.0},{"cat":"Ferramentas","desc":"Bling (LWSA)","ano":2400.0},{"cat":"Ferramentas","desc":"Bot Conversa","ano":900.0},{"cat":"Ferramentas","desc":"Google","ano":7800.0},{"cat":"Ferramentas","desc":"Supabase (Banco de dados)","ano":1800.0},{"cat":"Ferramentas","desc":"Vercel (Site)","ano":1440.0},{"cat":"Ferramentas","desc":"Nuvemshop","ano":1968.0},{"cat":"Ferramentas","desc":"Claude","ano":1560.0},{"cat":"Ferramentas","desc":"Adobe","ano":2028.0},{"cat":"Ferramentas","desc":"Apple (Assinatura Camera)","ano":2518.8},{"cat":"Ferramentas","desc":"Apple (iCloud)","ano":802.8},{"cat":"Ferramentas","desc":"Apple (Whatsapp Business)","ano":708.0},{"cat":"Ferramentas","desc":"Apple (Instagram)","ano":646.8},{"cat":"Ferramentas","desc":"Apple (inShot)","ano":44.9},{"cat":"Ferramentas","desc":"Chat GPT","ano":0.0},{"cat":"Ferramentas","desc":"Digital Ocean","ano":600.0},{"cat":"Ferramentas","desc":"Canva","ano":1176.0},{"cat":"Ferramentas","desc":"Mercado Livre","ano":238.8},{"cat":"Impostos","desc":"Simples Nacional (Multa Atraso)","ano":4200.0},{"cat":"Impostos","desc":"Simples Nacional (Multa Atraso)","ano":4200.0},{"cat":"Impostos","desc":"Sindicato","ano":1080.0},{"cat":"Marketing","desc":"Marketing","ano":24000.0},{"cat":"Serviços","desc":"Sanasa","ano":4800.0},{"cat":"Serviços","desc":"CPFL","ano":18000.0},{"cat":"Serviços","desc":"Seguro","ano":2850.84},{"cat":"Serviços","desc":"Internet","ano":1680.0},{"cat":"Serviços","desc":"Manutenção Ar","ano":4000.0},{"cat":"Serviços","desc":"Brastemp - Bebedouro","ano":1560.0},{"cat":"Serviços","desc":"Vivo Easy 1","ano":360.0},{"cat":"Serviços","desc":"Vivo Easy 2","ano":360.0},{"cat":"Supermercado","desc":"Alimentação","ano":7200.0},{"cat":"Supermercado","desc":"Material Escritório","ano":1200.0},{"cat":"Supermercado","desc":"Material Uso / Consumo","ano":1800.0},{"cat":"Terceiros","desc":"FB Contabilidade","ano":7560.0},{"cat":"Terceiros","desc":"Empregado - Paula Dix (PJ)","ano":12000.0},{"cat":"Terceiros","desc":"Segurança (Verisure)","ano":3360.0},{"cat":"Terceiros","desc":"Serviços Gerais - Mensalidade","ano":3600.0},{"cat":"Terceiros","desc":"Renan (Contratação CLT)","ano":1200.0},{"cat":"Transporte","desc":"Gasolina / Pedágio / Estacionamento","ano":2600.0}],"budget_variaveis_arquivo":{"Repasse Parceiras":131075.04,"Simples Nacional":46890.24},"real_medio":{"Compras":27800.82,"Extra":70.77,"Transporte":317.8,"Marketing":804.38,"Serviços":2341.19,"Ferramentas":2294.66,"Impostos":3757.02,"Empregados":15106.43,"Supermercado":1061.61,"Capex":1042.02,"Não identificado":308.2,"Terceiros":3158.14,"Consignado":8081.33,"Aluguel":9478.96},"real_periodo":"junho a outubro","compromissos":[{"m":"2027-01","parcelas":5733.98,"boletos":8389.94},{"m":"2027-02","parcelas":2484.44,"boletos":1604.5},{"m":"2027-03","parcelas":2119.82,"boletos":1604.5},{"m":"2027-04","parcelas":1390.47,"boletos":1604.5},{"m":"2027-05","parcelas":966.12,"boletos":0.0},{"m":"2027-06","parcelas":966.12,"boletos":0.0},{"m":"2027-07","parcelas":16.62,"boletos":0.0},{"m":"2027-08","parcelas":16.62,"boletos":0.0},{"m":"2027-09","parcelas":0.0,"boletos":0.0},{"m":"2027-10","parcelas":0.0,"boletos":0.0},{"m":"2027-11","parcelas":0.0,"boletos":0.0},{"m":"2027-12","parcelas":0.0,"boletos":0.0}],"cafe":{"mensal":14185.14,"tx":0.804661,"semana_inicio":"2026-10-26","semana_fim":"2026-11-22","semanas":4},"ipca12m":0.0463,"ipca_ref":"out/2026","fontes":{"gerado":"27/11/2026 20:14","export":"27/11/2026","bling":"2026-11-27","budget":"27/11/2026"}};
+(DADOS_EMBUTIDOS?Promise.resolve(DADOS_EMBUTIDOS):fetch("dados.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}))
+.then(D=>{
+const $=id=>document.getElementById(id);
+{const f=D.fontes||{},br=s=>s?s.split("-").reverse().join("/"):"—";
+ $("versao").innerHTML="Versão <b>"+(f.gerado||"—")+"</b> · budget de "+(f.budget||"—")+" · Bling de "+br(f.bling)+" · Analisador de "+(f.export||"—");}
+
+const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const rot=m=>MES[+m.slice(5)-1]+"/"+m.slice(2,4);
+const CATS=Object.keys(D.budget).sort((a,b)=>a.localeCompare(b,"pt"));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const KEY="elevah-simulador-ano-novo-v1";   // 27/11/2026: simulador passou de ano fiscal para ano novo (jan–dez)
+const ANOS=[2027,2028,2029,2030];
+const brl=v=>{const s=Math.abs(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});return (v<-0.005?"−R$ ":"R$ ")+s};  // sempre com centavos
+const kbrl=v=>{const a=Math.abs(v);const s=a>=1000?(a/1000).toLocaleString("pt-BR",{maximumFractionDigits:a>=100000?0:1})+" mil":a.toFixed(0);return (v<-0.5?"−":"")+"R$ "+s};
+const pct=v=>(v>=0?"+":"−")+Math.abs(v*100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
+const pc2=v=>(v*100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
+const cls=v=>v<-0.005?"neg":"pos";
+const nMes=m=>(+m.slice(0,4))*12+(+m.slice(5))-1;
+const COMP=D.compromissos.map(c=>c.parcelas+c.boletos), COMP_TOT=COMP.reduce((a,b)=>a+b,0);
+const VAR=D.budget_variaveis_arquivo||{};
+const REP_FIXO=(VAR["Repasse Parceiras"]||0)/12, SIMP_FIXO=(VAR["Simples Nacional"]||0)/12;
+
+function fontesPadrao(){const t=D.tx_simples;return [
+  {id:"cafe",nome:"Café",valor:Math.round((D.cafe.mensal||0)*100)/100,inicio:"2027-01",cresc:0,imp:t,custo:D.cafe.tx||0.8},
+  {id:"flor",nome:"Floricultura",valor:0,inicio:"2027-01",cresc:0,imp:t,custo:0},
+  {id:"salas",nome:"Locação de salas",valor:2000,inicio:"2027-01",cresc:D.ipca12m||0,imp:t,custo:0},
+  {id:"eventos",nome:"Eventos",valor:1000,inicio:"2027-01",cresc:D.ipca12m||0,imp:t,custo:0}]}
+let S;
+function padrao(){return {g:0.15,g2:null,razao:D.razao,tx:D.tx_repasse,txs:D.tx_simples,prop:true,simp:true,comp:false,sobra:true,
+  reaj:D.ipca12m||0,reserva:1,devolver:true,devIni:true,retMensal:true,fontes:fontesPadrao(),budget:clone(D.budget),preset:"Central",
+  budgetVer:D.fontes.budget+"|"+CATS.map(c=>D.budget[c].reduce((t,v)=>t+v,0).toFixed(2)).join(",")}}
+function validar(x){const p=padrao();if(!x||typeof x!=="object")return p;const o=Object.assign(p,x);
+  // Edições do budget só valem para a mesma versão do arquivo (27/11/2026): budget novo no Drive substitui o salvo no navegador.
+  o.budgetVer=D.fontes.budget+"|"+CATS.map(c=>D.budget[c].reduce((t,v)=>t+v,0).toFixed(2)).join(",");
+  o.budget=clone(D.budget);if(x.budgetVer===o.budgetVer&&x.budget&&typeof x.budget==="object")for(const c in D.budget){const v=x.budget[c];if(Array.isArray(v)&&v.length===12&&v.every(n=>isFinite(+n)))o.budget[c]=v.map(n=>Math.max(0,+n))}
+  for(const k of ["g","razao","tx","txs","reaj","reserva"])if(!isFinite(+o[k]))o[k]=p[k];
+  if(o.g2!=null&&!isFinite(+o.g2))o.g2=null;
+  o.fontes=p.fontes.map(d=>{const v=Array.isArray(x.fontes)?x.fontes.find(f=>f&&f.id===d.id):null;if(!v)return d;
+    const n=k=>isFinite(+v[k])?Math.max(0,+v[k]):d[k];return {id:d.id,nome:d.nome,valor:n("valor"),inicio:/^20\d\d-\d\d$/.test(v.inicio)?v.inicio:d.inicio,cresc:isFinite(+v.cresc)?+v.cresc:d.cresc,imp:Math.min(1,n("imp")),custo:Math.min(1,n("custo"))}});
+  return o}
+try{S=validar(JSON.parse(localStorage.getItem(KEY)||"null"))}catch(e){S=padrao()}
+function salvar(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- modelo ---------- */
+function g2v(){return S.g2==null?S.g:S.g2}
+function fonteMes(f,m){if(!(f.valor>0)||m<f.inicio)return 0;return f.valor*Math.pow(1+(f.cresc||0),Math.floor((nMes(m)-nMes(f.inicio))/12))}
+function fontes(m){let b=0,imp=0,cus=0;const por={};for(const f of S.fontes){const v=fonteMes(f,m);por[f.id]=v;b+=v;imp+=v*(f.imp||0);cus+=v*(f.custo||0)}return {b,imp,cus,liq:b-imp-cus,por}}
+function budMes(i,k){let f=0;for(const c of CATS)f+=+S.budget[c][i]||0;return f*Math.pow(1+(S.reaj||0),k)}
+/* Um ano (k = 0 é 2027). prev = venda da loja do ano anterior, mês a mês. */
+function anoSim(k,prev,g,caixa){
+  const y=ANOS[k], rows=[];
+  for(let i=0;i<12;i++){
+    const m=y+"-"+String(i+1).padStart(2,"0");
+    const venda=prev[i]*(1+g), loja=venda*S.razao, F=fontes(m);
+    const rep=S.prop?S.tx*loja:REP_FIXO*Math.pow(1+(S.reaj||0),k), simp=S.simp?S.txs*loja:SIMP_FIXO*Math.pow(1+(S.reaj||0),k);
+    const fixo=budMes(i,k), comp=(S.comp&&k===0)?COMP[i]:0;
+    const rec=loja+F.b, cus=fixo+comp+rep+simp+F.imp+F.cus, res=rec-cus;
+    caixa+=res; let ap=0; if(caixa<0){ap=-caixa;caixa=0} if(!S.sobra&&caixa>0)caixa=0;
+    rows.push({m,k,y,venda,loja,fontes:F.b,fontesLiq:F.liq,fontesPor:F.por,fImp:F.imp,fCus:F.cus,rep,simp,fixo,comp,rec,cus,res,aporte:ap,caixa});
+  }
+  return {rows,caixa};
+}
+function simular(g){   // só 2027
+  const a=anoSim(0,D.base_2026,g,0), r=a.rows, sum=k=>r.reduce((s,x)=>s+x[k],0);
+  let ac=0,min=0;for(const x of r){ac+=x.res;x.ac=ac;min=Math.min(min,ac)}
+  return {rows:r,res:sum("res"),aporte:sum("aporte"),rec:sum("rec"),loja:sum("loja"),venda:sum("venda"),fontes:sum("fontes"),cus:sum("cus"),caixaFim:a.caixa,minAc:min};
+}
+function simLongo(){
+  let prev=D.base_2026.slice(), caixa=0; const meses=[], anos=[];
+  ANOS.forEach((y,k)=>{const g=k===0?S.g:g2v();const a=anoSim(k,prev,g,caixa);caixa=a.caixa;prev=a.rows.map(r=>r.venda);
+    const s=kk=>a.rows.reduce((t,x)=>t+x[kk],0);
+    const fixo=s("fixo")+s("comp"), fl=s("fontesLiq"), base=a.rows.reduce((t,x)=>t+x.loja/(1+g),0), tv=(S.prop?S.tx:0)+(S.simp?S.txs:0);
+    const extraFix=(S.prop?0:s("rep"))+(S.simp?0:s("simp"));
+    anos.push({y,rec:s("rec"),loja:s("loja"),fontes:s("fontes"),cus:s("cus"),res:s("res"),aporte:s("aporte"),caixa,g,gEq:(fixo+extraFix-fl)/(1-tv)/base-1});
+    meses.push(...a.rows)});
+  return {meses,anos};
+}
+function metas(){   // fechar 2027 no zero
+  const s=simular(0), r=s.rows, tv=(S.prop?S.tx:0)+(S.simp?S.txs:0);
+  const fixo=r.reduce((t,x)=>t+x.fixo+x.comp+(S.prop?0:x.rep)+(S.simp?0:x.simp),0), fl=r.reduce((t,x)=>t+x.fontesLiq,0);
+  const base=r.reduce((t,x)=>t+x.loja,0), eq=(fixo-fl)/(1-tv);
+  return {eq,gEq:eq/base-1,base};
+}
+/* "Zero a zero de verdade" (Marcos, 27/11/2026): nenhum mês de 2027 pode pedir aporte. Busca o menor crescimento
+   (ou o maior budget) em que o caixa, começando em zero em janeiro, nunca fica negativo. */
+function gSemAporte(){let lo=-0.3,hi=2;if(simular(hi).aporte>0.5)return null;for(let i=0;i<60;i++){const m=(lo+hi)/2;simular(m).aporte>0.5?lo=m:hi=m}return hi}
+function fSemAporte(){const orig=S.budget;let lo=0,hi=1.5;const tem=f=>{S.budget={};for(const c of CATS)S.budget[c]=orig[c].map(v=>v*f);const a=simular(S.g).aporte;S.budget=orig;return a>0.5};
+  if(!tem(1))return 1;if(tem(0))return null;for(let i=0;i<60;i++){const m=(lo+hi)/2;tem(m)?hi=m:lo=m}return lo}
+function corte(){
+  const s=simular(S.g), r=s.rows, tv=(S.prop?S.tx:0)+(S.simp?S.txs:0);
+  const disp=r.reduce((t,x)=>t+x.loja*(1-tv)+x.fontesLiq-x.comp-(S.prop?0:x.rep)-(S.simp?0:x.simp),0);
+  const atual=r.reduce((t,x)=>t+x.fixo,0);
+  return {disp,atual,cut:atual-disp,f:atual>0?disp/atual:1,rep:r.reduce((t,x)=>t+x.rep,0),simp:r.reduce((t,x)=>t+x.simp,0),fontes:r.reduce((t,x)=>t+x.fontes,0),fontesLiq:r.reduce((t,x)=>t+x.fontesLiq,0),loja:s.loja};
+}
+function presets(){const M=metas(),ga=gSemAporte();const p=[["Sem crescimento",0],["+10%",0.10],["Central",0.15],["Ritmo de set–nov",D.ritmo_recente],["Resultado zero em 2027",M.gEq]];if(ga!=null)p.push(["Sem nenhum aporte em 2027",ga]);return p}
+function setG(v,nome){S.g=Math.max(-0.3,Math.min(2,v));S.preset=nome||null;render()}
+function ativo(n,g){if(Math.abs(g-S.g)>=0.0005)return false;if(S.preset)return S.preset===n;const f=presets().find(([,x])=>Math.abs(x-S.g)<0.0005);return f&&f[0]===n}
+
+/* ---------- gráficos (SVG) ---------- */
+const NS="http://www.w3.org/2000/svg";
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;const s=n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10;return s*p}
+function tip(box,html,x,y){let t=box.querySelector(".tip");if(!t){t=document.createElement("div");t.className="tip";box.appendChild(t)}
+  t.innerHTML=html;t.hidden=false;const bw=box.clientWidth;const tw=t.offsetWidth;let left=x+14;if(left+tw>bw)left=x-tw-14;if(left<0)left=0;t.style.left=left+"px";t.style.top=Math.max(0,y-10)+"px"}
+function hideTip(box){const t=box.querySelector(".tip");if(t)t.hidden=true}
+function chartMes(sim){
+  const box=$("c1"),rows=sim.rows;box.innerHTML="";
+  const W=Math.max(320,box.clientWidth||700),H=250,m={l:56,r:8,t:12,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const hi=niceMax(Math.max(...rows.map(r=>Math.max(r.rec,r.cus)),...rows.map(r=>r.ac),1000));
+  const lo=-niceMax(Math.max(0,...rows.map(r=>-r.ac)));
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Receita, custos e caixa acumulado de 2027"},box);
+  const y=v=>m.t+ih*(hi-v)/(hi-lo), bw=iw/12;
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,yy=y(v);el("line",{x1:m.l,x2:W-m.r,y1:yy,y2:yy,stroke:"var(--line)"},svg);
+    const t=el("text",{x:m.l-6,y:yy+3,"text-anchor":"end",fill:"var(--muted)","font-size":10},svg);t.textContent=kbrl(v).replace("R$ ","")}
+  el("line",{x1:m.l,x2:W-m.r,y1:y(0),y2:y(0),stroke:"var(--ink2)","stroke-width":1},svg);
+  rows.forEach((r,i)=>{const x0=m.l+bw*i,w=Math.max(2,bw/2-4);
+    el("rect",{x:x0+bw/2-w-1,y:y(r.rec),width:w,height:Math.max(0,y(0)-y(r.rec)),rx:2,fill:"var(--rec)"},svg);
+    el("rect",{x:x0+bw/2+1,y:y(r.cus),width:w,height:Math.max(0,y(0)-y(r.cus)),rx:2,fill:"var(--cus)"},svg);
+    const t=el("text",{x:x0+bw/2,y:H-8,"text-anchor":"middle",fill:"var(--ink2)","font-size":11},svg);t.textContent=MES[i]});
+  el("path",{d:"M"+rows.map((r,i)=>(m.l+bw*i+bw/2)+","+y(r.ac)).join(" L"),fill:"none",stroke:"var(--ap)","stroke-width":2.2,"stroke-linejoin":"round"},svg);
+  rows.forEach((r,i)=>{el("circle",{cx:m.l+bw*i+bw/2,cy:y(r.ac),r:3,fill:"var(--ap)"},svg);
+    const hit=el("rect",{x:m.l+bw*i,y:m.t,width:bw,height:ih,fill:"transparent"},svg);
+    hit.addEventListener("mousemove",ev=>{const b=box.getBoundingClientRect();tip(box,`<b>${rot(r.m)}</b><div class="k"><span>Receita</span><span>${brl(r.rec)}</span></div><div class="k"><span>Custos</span><span>${brl(r.cus)}</span></div><div class="k"><span>Resultado</span><span>${brl(r.res)}</span></div><div class="k"><span>Acumulado no ano</span><span>${brl(r.ac)}</span></div>`,ev.clientX-b.left,ev.clientY-b.top)});
+    hit.addEventListener("mouseleave",()=>hideTip(box))});
+}
+function chartLongo(L){
+  const box=$("c4"), rows=L.meses;box.innerHTML="";
+  const W=Math.max(320,box.clientWidth||700),H=230,m={l:52,r:8,t:14,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const max=niceMax(Math.max(1000,...rows.map(r=>Math.max(r.aporte,r.caixa))));
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Aporte e caixa de 2027 a 2030"},box), y=v=>m.t+ih-(v/max)*ih, bw=iw/rows.length;
+  for(let k=0;k<=4;k++){const v=max*k/4,yy=y(v);el("line",{x1:m.l,x2:W-m.r,y1:yy,y2:yy,stroke:"var(--line)"},svg);
+    const t=el("text",{x:m.l-6,y:yy+3,"text-anchor":"end",fill:"var(--muted)","font-size":10},svg);t.textContent=kbrl(v).replace("R$ ","")}
+  rows.forEach((r,i)=>{const x0=m.l+bw*i;
+    if(r.m.slice(5)==="01"){el("line",{x1:x0,x2:x0,y1:m.t,y2:m.t+ih,stroke:"var(--line)","stroke-dasharray":"3 3"},svg);
+      const t=el("text",{x:x0+4,y:m.t+8,fill:"var(--muted)","font-size":10,"font-weight":700},svg);t.textContent=r.y;
+      const t2=el("text",{x:x0+bw/2,y:H-8,"text-anchor":"middle",fill:"var(--ink2)","font-size":10},svg);t2.textContent=rot(r.m)}
+    const h=y(0)-y(r.aporte);if(h>0.5)el("rect",{x:x0+1,y:y(r.aporte),width:Math.max(1,bw-2),height:h,rx:Math.min(2,bw/4),fill:"var(--ap)"},svg)});
+  el("path",{d:"M"+rows.map((r,i)=>(m.l+bw*i+bw/2)+","+y(r.caixa)).join(" L"),fill:"none",stroke:"var(--rec)","stroke-width":2,"stroke-linejoin":"round"},svg);
+  rows.forEach((r,i)=>{const hit=el("rect",{x:m.l+bw*i,y:m.t,width:bw,height:ih,fill:"transparent"},svg);
+    hit.addEventListener("mousemove",ev=>{const b=box.getBoundingClientRect();tip(box,`<b>${rot(r.m)}</b><div class="k"><span>Resultado do mês</span><span>${brl(r.res)}</span></div><div class="k"><span>Aporte</span><span>${brl(r.aporte)}</span></div><div class="k"><span>Caixa ao fim</span><span>${brl(r.caixa)}</span></div>`,ev.clientX-b.left,ev.clientY-b.top)});
+    hit.addEventListener("mouseleave",()=>hideTip(box))});
+}
+
+/* ---------- tabelas ---------- */
+function tabelaFontes(sim){
+  const meses=[];for(let y=2027;y<=2028;y++)for(let i=1;i<=12;i++)meses.push(y+"-"+String(i).padStart(2,"0"));
+  let h=`<thead><tr><th>Fonte</th><th>Receita por mês</th><th>Começa em</th><th>Cresce por ano</th><th>Imposto</th><th>Custo ou repasse</th><th>Receita 2027</th><th>Fica para a Elevah em 2027</th></tr></thead><tbody>`;
+  let tb=0,tl=0;
+  S.fontes.forEach((f,j)=>{const b=sim.rows.reduce((t,r)=>t+r.fontesPor[f.id],0), l=b*(1-(f.imp||0)-(f.custo||0));tb+=b;tl+=l;
+    h+=`<tr><td><b>${f.nome}</b></td><td><input type="number" data-f="${j}" data-k="valor" step="100" min="0" value="${Math.round(f.valor*100)/100}" style="width:100px" aria-label="Receita mensal ${f.nome}"></td>`+
+      `<td><select data-f="${j}" data-k="inicio" aria-label="Início ${f.nome}" style="font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:3px">${meses.map(m=>`<option value="${m}"${m===f.inicio?" selected":""}>${rot(m)}</option>`).join("")}</select></td>`+
+      `<td><input type="number" data-f="${j}" data-k="cresc" step="0.5" value="${Math.round(f.cresc*10000)/100}" aria-label="Crescimento anual ${f.nome}"> %</td>`+
+      `<td><input type="number" data-f="${j}" data-k="imp" step="0.1" min="0" max="100" value="${Math.round(f.imp*10000)/100}" aria-label="Imposto ${f.nome}"> %</td>`+
+      `<td><input type="number" data-f="${j}" data-k="custo" step="0.5" min="0" max="100" value="${Math.round(f.custo*10000)/100}" aria-label="Custo ${f.nome}"> %</td>`+
+      `<td>${brl(b)}</td><td class="${cls(l)}">${brl(l)}</td></tr>`});
+  h+=`<tr class="tot"><td>Total</td><td colspan="5"></td><td>${brl(tb)}</td><td>${brl(tl)}</td></tr>`;
+  $("tFontes").innerHTML=h+"</tbody>";
+  $("tFontes").querySelectorAll("[data-f]").forEach(e=>e.addEventListener("change",ev=>{const f=S.fontes[+ev.target.dataset.f],k=ev.target.dataset.k;
+    if(k==="inicio")f.inicio=ev.target.value;else{const v=+ev.target.value;if(!isFinite(v))return;f[k]=k==="valor"?Math.max(0,v):(k==="cresc"?v/100:Math.min(1,Math.max(0,v/100)))}render()}));
+  const c=S.fontes.find(f=>f.id==="cafe");
+  $("fontesNote").textContent=`Café: padrão de ${brl(D.cafe.mensal)} por mês, a média das ${D.cafe.semanas} últimas semanas fechadas (${(D.cafe.semana_inicio||"").split("-").reverse().join("/")} a ${(D.cafe.semana_fim||"").split("-").reverse().join("/")}) × 52 ÷ 12, com repasse de ${pc2(D.cafe.tx)} à parceira. Locação de salas (R$ 2.000) e eventos (R$ 1.000) vêm dos valores que você passou em novembro, crescendo pelo IPCA; floricultura começa zerada. Imposto padrão: a alíquota efetiva do Simples nas vendas (${pc2(D.tx_simples)}); locação pode ter outro enquadramento, vale confirmar com a contabilidade.`;
+}
+function tabelaMes(sim){
+  let h=`<thead><tr><th>Mês</th><th>Venda da loja</th><th>Receita da loja (caixa)</th><th>Outras fontes</th><th>Budget</th>${S.comp?"<th>Compromissos</th>":""}<th>Repasse</th><th>Simples loja</th><th>Imposto e custo das fontes</th><th>Resultado</th><th>Acumulado</th><th>Aporte</th></tr></thead><tbody>`;
+  const t={venda:0,loja:0,fontes:0,fixo:0,comp:0,rep:0,simp:0,fc:0,res:0,aporte:0};
+  sim.rows.forEach((r,i)=>{t.venda+=r.venda;t.loja+=r.loja;t.fontes+=r.fontes;t.fixo+=r.fixo;t.comp+=r.comp;t.rep+=r.rep;t.simp+=r.simp;t.fc+=r.fImp+r.fCus;t.res+=r.res;t.aporte+=r.aporte;
+    h+=`<tr><td>${rot(r.m)}</td><td>${brl(r.venda)}</td><td>${brl(r.loja)}</td><td>${brl(r.fontes)}</td><td>${brl(r.fixo)}</td>${S.comp?`<td>${brl(r.comp)}</td>`:""}<td>${brl(r.rep)}</td><td>${brl(r.simp)}</td><td>${brl(r.fImp+r.fCus)}</td><td class="${cls(r.res)}">${brl(r.res)}</td><td class="${cls(r.ac)}">${brl(r.ac)}</td><td>${brl(r.aporte)}</td></tr>`});
+  h+=`<tr class="tot"><td>2027</td><td>${brl(t.venda)}</td><td>${brl(t.loja)}</td><td>${brl(t.fontes)}</td><td>${brl(t.fixo)}</td>${S.comp?`<td>${brl(t.comp)}</td>`:""}<td>${brl(t.rep)}</td><td>${brl(t.simp)}</td><td>${brl(t.fc)}</td><td class="${cls(t.res)}">${brl(t.res)}</td><td></td><td>${brl(t.aporte)}</td></tr>`;
+  $("tMes").innerHTML=h+"</tbody>";
+  $("mesNote").textContent=`Venda da loja: Bling do mesmo mês de 2026, sem café, com ${pct(S.g)}. Base de 2026: janeiro a outubro reais; novembro ${D.base_tipo[10]}; dezembro ${D.base_tipo[11]}. Receita da loja = venda × ${S.razao.toLocaleString("pt-BR",{minimumFractionDigits:3,maximumFractionDigits:6})} (o que entra no caixa). Acumulado: soma dos resultados do ano, antes de aporte. Aporte: o que falta para o caixa não ficar negativo${S.sobra?", com a sobra dos meses bons ficando na empresa":""}.`;
+}
+function tabelaCen(){
+  let h=`<thead><tr><th>Cenário</th><th>Crescimento da loja</th><th>Receita 2027</th><th>Resultado 2027</th><th>Aporte em 2027</th><th>Pior acumulado</th><th>Caixa em dez</th></tr></thead><tbody>`;
+  for(const [n,g] of presets()){const s=simular(g),on=ativo(n,g);
+    h+=`<tr data-g="${g}" data-n="${n}" style="cursor:pointer${on?";background:var(--brand-soft)":""}"><td>${n}</td><td>${pct(g)}</td><td>${brl(s.rec)}</td><td class="${cls(s.res)}">${brl(s.res)}</td><td><b>${brl(s.aporte)}</b></td><td class="${cls(s.minAc)}">${brl(s.minAc)}</td><td>${brl(s.caixaFim)}</td></tr>`}
+  $("tCen").innerHTML=h+"</tbody>";
+  $("tCen").querySelectorAll("tr[data-g]").forEach(tr=>tr.addEventListener("click",()=>setG(+tr.dataset.g,tr.dataset.n)));
+}
+function tabelaCorte(){
+  const C=corte(), ok=C.cut<=0.5;
+  $("corteHint").textContent=`Com a loja em ${pct(S.g)}, 2027 traz ${brl(C.loja)} de receita da loja e ${brl(C.fontes)} das outras fontes. Depois de repasse (${brl(C.rep)}), Simples (${brl(C.simp)}) e de imposto e custo das fontes, sobram ${brl(C.disp)} para pagar o budget${S.comp?" (já descontados os compromissos)":""}.`;
+  let h=`<thead><tr><th></th><th>Budget fixo</th><th>Com repasse e Simples</th><th>Corte necessário</th><th>Corte por mês</th><th></th></tr></thead><tbody>`;
+  const atualTot=C.atual+(S.prop?C.rep:0)+(S.simp?C.simp:0), maxTot=C.disp+(S.prop?C.rep:0)+(S.simp?C.simp:0);
+  h+=`<tr><td><b>Budget atual</b></td><td>${brl(C.atual)}</td><td>${brl(atualTot)}</td><td colspan="3"></td></tr>`;
+  h+=`<tr><td><b>Resultado do ano no zero</b><br><span class="hint">ainda pede aporte no meio do ano</span></td><td>${brl(Math.max(0,C.disp))}</td><td>${brl(Math.max(0,maxTot))}</td><td class="${ok?"pos":"neg"}"><b>${ok?"já cabe":brl(C.cut)}</b>${ok?"":" ("+pct(-C.cut/C.atual)+")"}</td><td>${ok?"—":brl(C.cut/12)}</td><td>${ok||C.disp<=0?"":`<button class="btn" type="button" id="aplicarCorte">Aplicar corte</button>`}</td></tr>`;
+  const fa=fSemAporte();
+  if(fa!=null&&fa<1){const bud=C.atual*fa,cutA=C.atual-bud;
+    h+=`<tr><td><b>Sem nenhum aporte em 2027</b></td><td>${brl(bud)}</td><td>${brl(bud+(S.prop?C.rep:0)+(S.simp?C.simp:0))}</td><td class="neg"><b>${brl(cutA)}</b> (${pct(-cutA/C.atual)})</td><td>${brl(cutA/12)}</td><td><button class="btn" type="button" id="aplicarCorteA">Aplicar corte</button></td></tr>`}
+  else if(fa===1)h+=`<tr><td><b>Sem nenhum aporte em 2027</b></td><td colspan="5" class="pos"><b>o budget atual já não pede aporte</b></td></tr>`;
+  else h+=`<tr><td><b>Sem nenhum aporte em 2027</b></td><td colspan="5" class="neg">nem zerando o budget dá: o resto do custo pede aporte</td></tr>`;
+  $("tCorte").innerHTML=h+"</tbody>";
+  const bA=$("aplicarCorteA");if(bA)bA.addEventListener("click",()=>{const f=fSemAporte();for(const c of CATS)S.budget[c]=S.budget[c].map(v=>Math.max(0,Math.floor(v*f*100)/100));render();$("tBud").scrollIntoView({behavior:"smooth",block:"start"})});
+  const b=$("aplicarCorte");if(b)b.addEventListener("click",()=>{const f=corte().f;for(const c of CATS)S.budget[c]=S.budget[c].map(v=>Math.max(0,Math.round(v*f*100)/100));render();$("tBud").scrollIntoView({behavior:"smooth",block:"start"})});
+  const s=simular(S.g);
+  $("corteNote").textContent=`O corte sai só do budget fixo; repasse e Simples acompanham a venda e não dá para cortar. “Aplicar corte” reduz todas as categorias na mesma proporção, e depois você redistribui. Se o corte sair de compras, a venda pode cair, o que o simulador não mede. Fechar só o resultado do ano no zero não evita aporte: o acumulado de 2027 chega a ${brl(s.minAc)} antes do Natal. Zero a zero de verdade é a linha “sem nenhum aporte”: o caixa começa janeiro no zero e nunca fica negativo, então o corte é maior, porque precisa cobrir os meses fracos antes de o Natal chegar.`;
+}
+function tabelaBud(){
+  let h=`<thead><tr><th>Categoria</th>${MES.map(m=>`<th>${m}</th>`).join("")}<th>Total 2027</th><th>vs arquivo</th><th>Ajuste %</th><th>Real médio ${D.real_periodo.replace(" a ","–")}</th></tr></thead><tbody>`;
+  let tot=0,orig=0;const tm=Array(12).fill(0);
+  for(const c of CATS){const v=S.budget[c],t=v.reduce((a,b)=>a+(+b||0),0),o=D.budget[c].reduce((a,b)=>a+b,0);tot+=t;orig+=o;v.forEach((x,i)=>tm[i]+=+x||0);
+    h+=`<tr><td class="cat">${c}</td>${v.map((x,i)=>`<td><input type="number" data-c="${c}" data-i="${i}" step="50" min="0" value="${Math.round((+x||0)*100)/100}" aria-label="${c} ${MES[i]}"></td>`).join("")}<td>${brl(t)}</td><td class="${Math.abs(t-o)<0.5?"":(t>o?"diff-up":"diff-down")}">${Math.abs(t-o)<0.5?"—":(t>o?"+":"−")+brl(Math.abs(t-o)).replace("R$ ","")}</td><td><span class="row" style="flex-wrap:nowrap"><input type="number" id="adj-${c}" step="1" value="0" style="width:56px" aria-label="Ajuste ${c}"><button class="btn" type="button" data-adj="${c}" style="padding:3px 8px">ok</button></span></td><td>${D.real_medio[c]!=null?brl(D.real_medio[c]):"—"}</td></tr>`}
+  h+=`<tr class="tot"><td>Total</td>${tm.map(x=>`<td>${brl(x).replace("R$ ","")}</td>`).join("")}<td>${brl(tot)}</td><td>${Math.abs(tot-orig)<0.5?"—":(tot>orig?"+":"−")+brl(Math.abs(tot-orig)).replace("R$ ","")}</td><td></td><td>${brl(Object.values(D.real_medio).reduce((a,b)=>a+b,0))}</td></tr>`;
+  $("tBud").innerHTML=h+"</tbody>";
+  $("tBud").querySelectorAll("input[data-c]").forEach(inp=>inp.addEventListener("change",e=>{S.budget[e.target.dataset.c][+e.target.dataset.i]=Math.max(0,+e.target.value||0);render()}));
+  $("tBud").querySelectorAll("button[data-adj]").forEach(b=>b.addEventListener("click",()=>{const c=b.dataset.adj,p=+$("adj-"+c).value||0;S.budget[c]=S.budget[c].map(v=>Math.max(0,Math.round(v*(1+p/100)*100)/100));render()}));
+  const vr=Object.entries(VAR).map(([k,v])=>`${k} ${brl(v)}`).join(" e ");
+  $("budNote").textContent=`Arquivo do budget do ano novo: ${brl(orig)} nas linhas fixas${vr?`; as linhas ${vr} estavam como valor fixo e foram trocadas pelo cálculo sobre a venda`:""}. Budget atual: ${brl(tot)}. Real médio: média mensal no Analisador de ${D.real_periodo}, para comparação.`;
+  const mud=CATS.filter(c=>S.budget[c].some((v,i)=>Math.abs((+v||0)-D.budget[c][i])>=0.5));
+  $("avisoBud").hidden=!mud.length;$("avisoBud").innerHTML=mud.length?`<b>Budget alterado</b> em ${mud.join(", ")} (${tot>orig?"+":"−"}${brl(Math.abs(tot-orig))} contra o arquivo). Fica salvo neste navegador.`:"";
+}
+function breakeven(){
+  const L=simLongo(), com=L.meses.filter(r=>r.aporte>0.5);
+  // Último aporte = último mês com QUALQUER aporte (Marcos, 27/11/2026: "se eu tiver que colocar qualquer dinheiro não é zero a zero").
+  const ultRel=com.length?com[com.length-1]:null;
+  const pos=L.anos.find(a=>a.res>=0), semAp=L.anos.find(a=>a.aporte<0.5), apTot=L.meses.reduce((a,r)=>a+r.aporte,0);
+  const livre=ultRel?L.meses[L.meses.indexOf(ultRel)+1]:L.meses[0];
+  const ultAno=ultRel?L.anos.find(a=>a.y===ultRel.y):null;
+  $("g2").value=Math.round(g2v()*1000)/10;$("g2").disabled=S.g2==null;$("g2same").checked=S.g2==null;$("reaj").value=Math.round((S.reaj||0)*10000)/100;
+  $("reajHint").textContent="% · padrão: IPCA de 12 meses até "+(D.ipca_ref||"—")+" ("+pc2(D.ipca12m||0)+")";
+  $("beK").innerHTML=
+    `<div class="kpi main"><span class="l">Último aporte</span><span class="v">${ultRel?rot(ultRel.m):"nenhum"}</span><span class="l">${!ultRel?"nenhum mês pede aporte":(livre?"a partir de "+rot(livre.m)+" a empresa se paga sozinha":"ainda pede aporte em 2030")}${ultAno?" · "+ultRel.y+" ainda pede "+brl(ultAno.aporte):""}</span><span class="l" style="font-size:11px">qualquer valor conta, por menor que seja</span></div>`+
+    `<div class="kpi"><span class="l">Aporte de 2027 a 2030</span><span class="v">${brl(apTot)}</span><span class="l">mais ${brl(COMP_TOT)} do aporte inicial${S.comp?" (dentro do plano)":""}</span></div>`+
+    `<div class="kpi"><span class="l">Primeiro ano sem nenhum aporte</span><span class="v">${semAp?semAp.y:"nenhum até 2030"}</span><span class="l">${pos?"primeiro ano com resultado positivo: "+pos.y+" ("+brl(pos.res)+")":"nenhum ano com resultado positivo até 2030"}</span></div>`+
+    `<div class="kpi"><span class="l">Caixa em dez/30</span><span class="v">${brl(L.meses[L.meses.length-1].caixa)}</span><span class="l">${S.sobra?"sobras acumuladas, antes de pró-labore":"sobras retiradas todo mês"}</span></div>`;
+  let h=`<thead><tr><th>Ano</th><th>Crescimento da loja</th><th>Receita da loja</th><th>Outras fontes</th><th>Custos</th><th>Resultado</th><th>Margem</th><th>Aporte no ano</th><th>Caixa em dez</th><th>Crescimento para empatar</th></tr></thead><tbody>`;
+  for(const a of L.anos)h+=`<tr><td><b>${a.y}</b></td><td>${pct(a.g)}</td><td>${brl(a.loja)}</td><td>${brl(a.fontes)}</td><td>${brl(a.cus)}</td><td class="${cls(a.res)}">${brl(a.res)}</td><td>${pct(a.rec?a.res/a.rec:0)}</td><td>${brl(a.aporte)}</td><td>${brl(a.caixa)}</td><td>${pct(a.gEq)}</td></tr>`;
+  $("tBe").innerHTML=h+"</tbody>";
+  $("beNote").textContent=`De 2028 em diante a loja cresce ${pct(g2v())} por ano sobre o ano anterior, mês a mês; o budget de 2027 (com as suas edições) se repete com reajuste de ${pc2(S.reaj||0)} ao ano; cada fonte cresce pela própria taxa. Último aporte: o último mês em que entra qualquer dinheiro do sócio. Mesmo um ano com resultado positivo pode pedir aporte entre agosto e outubro, porque o lucro só chega em novembro e dezembro. Crescimento para empatar: quanto a loja precisa crescer sobre o ano anterior para o resultado daquele ano fechar no zero. Projeção simples: não considera contratações, mudança de aluguel nem mudança de faixa do Simples.`;
+  chartLongo(L);
+  return L;
+}
+function lucro(L){
+  // Pró-labore (Marcos, 17/11/2026, adaptado ao ano novo em 27/11/2026). Mês negativo vira aporte; com caixa acima da reserva,
+  // devolve aportes (inclusive o inicial, se marcado). Pró-labore mensal: depois da devolução completa, o maior valor fixo por mês,
+  // em cada ano, que o caixa aguenta até dezembro sem aporte e fechando dezembro com a reserva. Retirada anual: o que passa da reserva em dezembro.
+  const M=L.meses; let cx=0, devido=(S.devolver&&S.devIni&&!S.comp)?COMP_TOT:0; const anos=[]; let primeira=null,totRet=0,totDev=0,comecou=false;
+  const reservaDe=ms=>(+S.reserva||0)*ms.reduce((a,r)=>a+r.cus,0)/ms.length;
+  function anda(ms,c,dv){let ap=0,dev=0;const res=reservaDe(ms);for(const r of ms){c+=r.res;if(c<0){ap+=-c;if(S.devolver)dv+=-c;c=0}if(S.devolver&&dv>0&&c>res){const x=Math.min(c-res,dv);c-=x;dv-=x;dev+=x}}return {c,dv,ap,dev}}
+  for(const y of ANOS){
+    const ms=M.filter(r=>r.y===y), A={y,rec:ms.reduce((a,r)=>a+r.rec,0),cus:ms.reduce((a,r)=>a+r.cus,0),extra:0,ini:null};
+    A.res=A.rec-A.cus; let W=0,ap=0,dev=0,ret=0; const res=reservaDe(ms);
+    if(S.retMensal){
+      let k=0;
+      if(S.devolver&&devido>0.5)for(;k<ms.length&&devido>0.5;k++){const t=anda([ms[k]],cx,devido);cx=t.c;devido=t.dv;ap+=t.ap;dev+=t.dev}
+      const resto=ms.slice(k);
+      if(resto.length&&!(S.devolver&&devido>0.5)){
+        if(!comecou){A.extra=Math.max(0,cx-res);cx-=A.extra;ret+=A.extra;comecou=true}
+        const andaR=w=>{let c=cx,a2=0,dv=devido;for(const r of resto){c+=r.res-w;if(c<0){a2+=-c;if(S.devolver)dv+=-c;c=0}}return {c,a2,dv}};
+        let lo=0,hi=Math.max(1,(cx+Math.max(0,resto.reduce((a,r)=>a+r.res,0)))/resto.length*2+1);
+        for(let it=0;it<60;it++){const mid=(lo+hi)/2,t=andaR(mid);(t.a2<0.005&&t.c>=res-0.005)?lo=mid:hi=mid}
+        W=Math.floor(lo*100)/100;const t=andaR(W);cx=t.c;ap+=t.a2;devido=t.dv;ret+=W*resto.length;if(W>0.5)A.ini=resto[0].m;
+      }else if(resto.length){const t=anda(resto,cx,devido);cx=t.c;devido=t.dv;ap+=t.ap;dev+=t.dev}
+    }else{
+      const t=anda(ms,cx,devido);cx=t.c;devido=t.dv;ap=t.ap;dev=t.dev;
+      const exc=(S.devolver&&devido>0.5)?0:Math.max(0,cx-res);ret=exc;cx-=exc;if(exc>0.5)A.ini=ms[ms.length-1].m;
+    }
+    Object.assign(A,{ap,dev,ret,W,caixa:cx,reserva:res,devido});
+    if(ret>0.5&&!primeira)primeira={y,W,ret,extra:A.extra,m:A.ini||ms[ms.length-1].m};
+    totRet+=ret;totDev+=dev;anos.push(A);
+  }
+  const ult=anos[anos.length-1], mg=a=>a.rec?a.res/a.rec:0;
+  $("reserva").value=S.reserva;$("devolver").checked=S.devolver;$("devIni").checked=S.devIni;$("devIni").disabled=!S.devolver||S.comp;$("retMensal").checked=!!S.retMensal;
+  $("luK").innerHTML=
+    `<div class="kpi main"><span class="l">${S.retMensal?"Primeiro pró-labore":"Primeira retirada de lucro"}</span><span class="v">${primeira?rot(primeira.m):"nenhum"}</span><span class="l">${primeira?(S.retMensal?brl(primeira.W)+" por mês até dezembro"+(primeira.extra>0.5?" + "+brl(primeira.extra)+" de caixa acumulado de uma vez":""):brl(primeira.ret)+" em dezembro de "+primeira.y):"até dez/30, com estas premissas"}</span></div>`+
+    `<div class="kpi"><span class="l">${S.retMensal?"Pró-labore em "+ult.y:"Retirado em "+ult.y}</span><span class="v">${S.retMensal?brl(ult.W)+"/mês":brl(ult.ret)}</span><span class="l">${S.retMensal?"total de "+brl(ult.ret)+" no ano":"depois da reserva"+(S.devolver?" e da devolução":"")}</span></div>`+
+    `<div class="kpi"><span class="l">Aportes devolvidos ao sócio</span><span class="v">${S.devolver?brl(totDev):"—"}</span><span class="l">${S.devolver?(devido>0.5?"ainda falta devolver "+brl(devido):"todos os aportes devolvidos"):"devolução desligada"}</span></div>`+
+    `<div class="kpi"><span class="l">Lucro líquido em ${ult.y}</span><span class="v">${brl(ult.res)}</span><span class="l">margem de ${pct(mg(ult))} · retirado até dez/30: ${brl(totRet)}</span></div>`;
+  let h=`<thead><tr><th>Ano</th><th>Receita</th><th>Custos</th><th>Lucro líquido</th><th>Margem</th><th>Aporte no ano</th><th>Devolvido ao sócio</th>${S.retMensal?"<th>Pró-labore por mês</th><th>Retirado no ano</th>":"<th>Retirado em dezembro</th>"}<th>Caixa em dez</th></tr></thead><tbody>`;
+  for(const a of anos)h+=`<tr><td><b>${a.y}</b></td><td>${brl(a.rec)}</td><td>${brl(a.cus)}</td><td class="${cls(a.res)}">${brl(a.res)}</td><td>${pct(mg(a))}</td><td>${brl(a.ap)}</td><td>${S.devolver?brl(a.dev):"—"}</td>${S.retMensal?`<td><b>${brl(a.W)}</b>${a.ini&&a.W>0.5?'<br><span class="hint">a partir de '+rot(a.ini)+'</span>':""}${a.extra>0.5?'<br><span class="hint">+ '+brl(a.extra)+' do caixa acumulado</span>':""}</td><td>${brl(a.ret)}</td>`:`<td><b>${brl(a.ret)}</b></td>`}<td>${brl(a.caixa)}</td></tr>`;
+  $("tLu").innerHTML=h+"</tbody>";
+  $("luNote").textContent=`Reserva: ${(+S.reserva||0).toLocaleString("pt-BR")} mês(es) do custo médio do ano. ${S.devolver?`Os aportes (${S.devIni&&!S.comp?brl(COMP_TOT)+" do aporte inicial e ":""}os que o plano pedir) voltam ao sócio sempre que o caixa passa da reserva; o pró-labore começa no mês seguinte à devolução completa, e o caixa acumulado acima da reserva nesse momento sai de uma vez.`:"Sem devolução de aportes."} ${S.retMensal?"Pró-labore: o maior valor fixo por mês, em cada ano, que o caixa aguenta até dezembro sem pedir aporte e fechando dezembro com a reserva, inclusive nos meses fracos do meio do ano.":"Retirada anual: o que passa da reserva em dezembro."} O budget já tem R$ 180 por mês de impostos do pró-labore; não considera imposto sobre a retirada.`;
+}
+function rodape(){
+  const c=D.compromissos.filter(x=>x.parcelas+x.boletos>0.5).map(x=>`${rot(x.m)} ${brl(x.parcelas+x.boletos)}`).join(", ");
+  $("rodape").innerHTML=`
+    <p style="margin:0"><b>Aporte inicial.</b> Compromissos de compras já feitas que caem em 2027, no Analisador: parcelas de cartão e boletos de notas já emitidos (com ICMS DIFAL e fretes dessas notas). Somam ${brl(COMP_TOT)}: ${c}. No plano padrão eles ficam fora e você cobre com um aporte para começar janeiro no zero. Assinaturas, DAS parcelado e outros já estão no budget.</p>
+    <p style="margin:0"><b>Padrões medidos.</b> Entrada no caixa ÷ venda ${D.razao.toLocaleString("pt-BR",{minimumFractionDigits:6})} (junho até ${D.ate.split("-").reverse().join("/")}); repasse de consignação ${pc2(D.tx_repasse)} da receita da loja (${pc2(D.tx_repasse_jun_ago)} até agosto); Simples ${pc2(D.tx_simples)}. Medidos de ${D.real_periodo} no Analisador.</p>
+    <p style="margin:0"><b>Base de 2026.</b> Venda da loja no Bling (pedidos Atendidos, com desconto e frete, sem bonificação e sem café): ${brl(D.base_2026.reduce((a,b)=>a+b,0))}. Novembro e dezembro ainda são estimativa; como cada mês de 2027 é 2026 mais o crescimento, um Natal diferente muda a base.</p>
+    <p style="margin:0"><b>Fontes.</b> Analisador Financeiro (export de ${D.fontes.export}), budget do ano novo em inteligencia-compras/docs/budget-ano-novo-2027.csv (${D.fontes.budget}) e Bling (${D.fontes.bling.split("-").reverse().join("/")}). Leitura de caixa: sem competência nem estoque como ativo. As edições ficam salvas só neste navegador.</p>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const sim=simular(S.g), M=metas();
+  $("g").value=(S.g*100).toFixed(1);$("gNum").value=Math.round(S.g*1000)/10;$("gOut").textContent=pct(S.g);
+  $("prop").checked=S.prop;$("simp").checked=S.simp;$("comp").checked=S.comp;$("sobra").checked=S.sobra;
+  $("razao").value=+S.razao.toFixed(6);$("tx").value=+(S.tx*100).toFixed(4);$("txs").value=+(S.txs*100).toFixed(4);$("tx").disabled=!S.prop;$("txs").disabled=!S.simp;
+  $("padroesHint").textContent=`Padrões medidos no Analisador: ${D.razao.toLocaleString("pt-BR",{minimumFractionDigits:6})}, repasse ${pc2(D.tx_repasse)} e Simples ${pc2(D.tx_simples)}.`;
+  $("presets").innerHTML=presets().map(([n,g])=>`<button type="button" class="chip" data-g="${g}" data-n="${n}" aria-pressed="${!!ativo(n,g)}">${n} ${pct(g)}</button>`).join("");
+  $("presets").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>setG(+b.dataset.g,b.dataset.n)));
+  $("gHint").textContent=`Só a venda da loja, sem café, contra o mesmo mês de 2026. Ritmo recente: setembro a novembro ${pct(D.ritmo_recente)} sobre 2025; novembro até ${D.ate.split("-").reverse().join("/")}, ${pct(D.cresc_m0)}.`;
+  $("k1").textContent=brl(sim.res);$("k1").style.color=sim.res<0?"var(--bad)":"var(--good)";
+  $("k1s").innerHTML=`receita ${brl(sim.rec)} · custos ${brl(sim.cus)}`;
+  const ap=sim.rows.filter(r=>r.aporte>0.5);
+  $("k2").textContent=brl(sim.aporte);$("k2s").textContent=ap.length?ap.map(r=>MES[+r.m.slice(5)-1]+" "+kbrl(r.aporte)).join(" · "):"nenhum mês pede aporte";
+  const GA=gSemAporte();$("k3").textContent=GA==null?"—":pct(GA);const gap=GA==null?-1:S.g-GA;
+  $("k3s").innerHTML=`com o budget atual; só o resultado do ano no zero pede ${pct(M.gEq)} · <span class="pill ${gap>=-0.00005?"good":"bad"}">${gap>=-0.00005?"já chega":"faltam "+Math.abs(gap*100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+" p.p."}</span>`;
+  $("k4").textContent=brl(COMP_TOT);$("k4s").textContent=S.comp?"dentro do plano (opção marcada)":"fora do plano: parcelas e boletos já feitos";
+  tabelaFontes(sim);chartMes(sim);tabelaMes(sim);tabelaCen();tabelaCorte();const L=breakeven();lucro(L);tabelaBud();
+  salvar();
+}
+/* ---------- eventos ---------- */
+$("g").addEventListener("input",e=>setG(+e.target.value/100));
+$("gNum").addEventListener("change",e=>setG((+e.target.value||0)/100));
+for(const [id,k] of [["prop","prop"],["simp","simp"],["comp","comp"],["sobra","sobra"],["devolver","devolver"],["devIni","devIni"],["retMensal","retMensal"]])$(id).addEventListener("change",e=>{S[k]=e.target.checked;render()});
+$("razao").addEventListener("change",e=>{const v=+e.target.value;if(v>0.3&&v<1.5)S.razao=v;render()});
+$("tx").addEventListener("change",e=>{const v=+e.target.value;if(v>=0&&v<100)S.tx=v/100;render()});
+$("txs").addEventListener("change",e=>{const v=+e.target.value;if(v>=0&&v<100)S.txs=v/100;render()});
+$("g2").addEventListener("change",e=>{S.g2=(+e.target.value||0)/100;render()});
+$("g2same").addEventListener("change",e=>{S.g2=e.target.checked?null:S.g;render()});
+$("reaj").addEventListener("change",e=>{const v=+e.target.value;if(v>=0&&v<100)S.reaj=v/100;render()});
+$("reserva").addEventListener("change",e=>{const v=+e.target.value;if(v>=0&&v<=24)S.reserva=v;render()});
+$("resetBud").addEventListener("click",()=>{S.budget=clone(D.budget);render()});
+$("resetTudo").addEventListener("click",()=>{S=padrao();render()});
+render();rodape();
+let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{chartMes(simular(S.g));chartLongo(simLongo())},150)});
+window.SIM={D,simular,simLongo,metas,corte,padrao,get S(){return S},set S(v){S=v},render};
+}).catch(e=>{document.querySelector(".wrap").insertAdjacentHTML("afterbegin",`<p class="panel" style="color:var(--bad)">Não consegui carregar os dados do simulador (${e.message}).</p>`)});
+</script>
+</body>
+</html>
